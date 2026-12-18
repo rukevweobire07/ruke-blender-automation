@@ -41,6 +41,9 @@ Passed after `--` to Blender, or through `-SceneArgs` in `render.ps1`:
 | `--seconds` | 6 | Scene timing is written in fractions of the duration, so it rescales |
 | `--quality` | `preview` | `draft` (8 samples), `preview` (16), `final` (64) |
 
+Width, height, fps and seconds must be greater than zero. A bad option stops the run
+before anything renders, and the reason is written to `renders/<name>_error.txt`.
+
 ## Outputs
 
 All generated, all gitignored:
@@ -59,6 +62,8 @@ ruke_blender/template.py   helper library: config, scene setup, materials, objec
                            3D text, camera, lights, animation, .blend save, MP4 render
 scenes/                    one script per scene
 tests/spin_cube.py         standalone smoke test (does not use the library)
+tests/test_config.py       fast option and timing tests, no Blender needed:
+                           python -m unittest discover tests
 scripts/render.ps1         render, wait and validate
 docs/windows-setup.md      install notes and known Windows issues
 ```

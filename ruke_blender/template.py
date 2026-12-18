@@ -49,6 +49,12 @@ class Config:
     output_dir: str = field(default_factory=lambda: os.path.join(REPO_ROOT, "renders"))
     project_dir: str = field(default_factory=lambda: os.path.join(REPO_ROOT, "projects"))
 
+    def __post_init__(self):
+        for option in ("width", "height", "fps", "seconds"):
+            value = getattr(self, option)
+            if not (math.isfinite(value) and value > 0):
+                raise ValueError(f"{option} must be a positive number, got {value}")
+
     @property
     def frames(self):
         return max(1, round(self.fps * self.seconds))
@@ -58,12 +64,20 @@ class Config:
         return 1 + round((self.frames - 1) * fraction)
 
 
+def _scene_args(argv):
+    return argv[argv.index("--") + 1:] if "--" in argv else []
+
+
+def _raise_value_error(message):
+    raise ValueError(message)
+
+
 def parse_config(default_name="scene", argv=None):
-    """Read options passed after "--" on the Blender command line."""
-    argv = sys.argv if argv is None else argv
-    args = argv[argv.index("--") + 1:] if "--" in argv else []
+    """Read options passed after "--" on the Blender command line. Raises ValueError for bad options."""
+    args = _scene_args(sys.argv if argv is None else argv)
     d = Config(name=default_name)
     p = argparse.ArgumentParser(prog=default_name)
+    p.error = _raise_value_error  # the default prints to stderr, which the Store launcher drops
     p.add_argument("--name", default=d.name)
     p.add_argument("--width", type=int, default=d.width)
     p.add_argument("--height", type=int, default=d.height)
@@ -336,13 +350,22 @@ def run(build, default_name):
 
     Failures are written to renders/<name>_error.txt, because the Store launcher drops console output.
     """
-    cfg = parse_config(default_name)
+    bad_options = None
+    try:
+        cfg = parse_config(default_name)
+    except ValueError as exc:
+        # Report under the name render.ps1 waits for: the --name value, else the default.
+        args = _scene_args(sys.argv)
+        name = args[args.index("--name") + 1] if "--name" in args[:-1] else default_name
+        bad_options, cfg = exc, Config(name=name)
     os.makedirs(cfg.output_dir, exist_ok=True)
     error_path = os.path.join(cfg.output_dir, cfg.name + "_error.txt")
     for stale in (error_path, os.path.join(cfg.output_dir, cfg.name + "_result.txt")):
         if os.path.exists(stale):
             os.remove(stale)
     try:
+        if bad_options:
+            raise bad_options
         setup_scene(cfg)
         build(cfg)
         save_project(cfg)
