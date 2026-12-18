@@ -54,6 +54,10 @@ class Config:
             value = getattr(self, option)
             if not (math.isfinite(value) and value > 0):
                 raise ValueError(f"{option} must be a positive number, got {value}")
+        for option in ("width", "height"):
+            value = getattr(self, option)
+            if value % 2:
+                raise ValueError(f"{option} must be even for H.264 output, got {value}. Use {value + 1}, for example.")
 
     @property
     def frames(self):

@@ -41,8 +41,9 @@ Passed after `--` to Blender, or through `-SceneArgs` in `render.ps1`:
 | `--seconds` | 6 | Scene timing is written in fractions of the duration, so it rescales |
 | `--quality` | `preview` | `draft` (8 samples), `preview` (16), `final` (64) |
 
-Width, height, fps and seconds must be greater than zero. A bad option stops the run
-before anything renders, and the reason is written to `renders/<name>_error.txt`.
+Width, height, fps and seconds must be greater than zero, and width and height must be
+even (an H.264 requirement). A bad option stops the run before anything renders, and the
+reason is written to `renders/<name>_error.txt`.
 
 ## Outputs
 

@@ -38,7 +38,7 @@ class FrameAtTest(unittest.TestCase):
 
 class ValidationTest(unittest.TestCase):
     def test_smallest_values_are_accepted(self):
-        Config(width=1, height=1, fps=1, seconds=0.001)
+        Config(width=2, height=2, fps=1, seconds=0.001)
 
     def test_zero_and_negative_values_are_rejected(self):
         for option in ("width", "height", "fps", "seconds"):
@@ -48,6 +48,21 @@ class ValidationTest(unittest.TestCase):
                         Config(**{option: value})
                     with self.assertRaisesRegex(ValueError, option):
                         parse(f"--{option}", str(value))
+
+    def test_odd_dimensions_are_rejected(self):
+        for option, value in (("width", 1), ("width", 641), ("height", 1), ("height", 361)):
+            with self.subTest(option=option, value=value):
+                message = f"{option} must be even for H.264 output, got {value}. Use {value + 1}"
+                with self.assertRaisesRegex(ValueError, message):
+                    Config(**{option: value})
+                with self.assertRaisesRegex(ValueError, message):
+                    parse(f"--{option}", str(value))
+
+    def test_even_dimensions_are_accepted(self):
+        for width, height in ((640, 360), (1920, 1080), (1080, 1920), (854, 480)):
+            with self.subTest(width=width, height=height):
+                cfg = parse("--width", str(width), "--height", str(height))
+                self.assertEqual((cfg.width, cfg.height), (width, height))
 
     def test_non_finite_duration_is_rejected(self):
         for value in ("nan", "inf", "-inf"):
@@ -78,7 +93,7 @@ class ParseConfigTest(unittest.TestCase):
 class RunReportsBadOptionsTest(unittest.TestCase):
     """render.ps1 waits for <name>_error.txt, so a bad option has to end up there."""
 
-    def check(self, args, name):
+    def check(self, args, name, expected="fps"):
         build = mock.Mock()
         with tempfile.TemporaryDirectory() as root, \
                 mock.patch.object(template, "REPO_ROOT", root), \
@@ -86,7 +101,7 @@ class RunReportsBadOptionsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 template.run(build, "demo")
             with open(os.path.join(root, "renders", f"{name}_error.txt")) as f:
-                self.assertIn("fps", f.read())
+                self.assertIn(expected, f.read())
         build.assert_not_called()
 
     def test_default_name(self):
@@ -94,6 +109,9 @@ class RunReportsBadOptionsTest(unittest.TestCase):
 
     def test_custom_name(self):
         self.check(["--fps", "abc", "--name", "clip"], "clip")
+
+    def test_odd_dimension(self):
+        self.check(["--width", "641"], "demo", "width must be even for H.264 output, got 641")
 
 
 if __name__ == "__main__":
