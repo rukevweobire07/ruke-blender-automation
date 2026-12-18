@@ -1,0 +1,10 @@
+# Normalize text to LF in the repository; check out the same on every machine.
+* text=auto eol=lf
+
+# Windows PowerShell 5.1 scripts keep CRLF
+*.ps1 text eol=crlf
+
+# Binary outputs (ignored, but never line-converted if added later)
+*.blend binary
+*.mp4 binary
+*.png binary
